@@ -1,0 +1,53 @@
+# 云湖开放平台
+
+- [开发须知](/): 在开发前需要了解的基础概念和机器人开发流程
+- 接入准备: 云湖机器人接入前的基础知识
+  - [服务端API列表](/getting-started/server-api-list): 服务端API的列表与速率限制
+  - [MCP 接入](/getting-started/mcp): 使用机器人 token 连接 MCP 服务，调用消息、看板、群管理和标签工具
+  - [错误代码](/getting-started/server-error-codes): 服务端接口的错误代码列表
+- 消息管理: 机器人消息的发送与管理
+  - [机器人发送消息](/message-management/send-message): 通过机器人向用户或群发送消息
+  - [机器人批量发送消息](/message-management/batch-send-message): 通过机器人批量向多个用户或群发送消息
+  - [编辑消息](/message-management/edit-message): 对已发送的消息进行编辑修改
+  - [撤回消息](/message-management/recall-message): 撤回已发送的消息
+  - [流式消息](/message-management/stream-message): 使用分块传输编码进行流式消息发送
+  - [消息列表](/message-management/message-list): 获取会话中的最新消息或指定消息前后的消息
+  - 媒体上传: 图片、视频、文件上传接口
+    - [图片上传](/message-management/media-upload/image-upload): 通过机器人上传图片
+    - [视频上传](/message-management/media-upload/video-upload): 通过机器人上传视频
+    - [文件上传](/message-management/media-upload/file-upload): 通过机器人上传文件
+  - [代码示例](/message-management/code-examples): 发送消息多语言代码示例
+- 事件订阅: 系统事件推送的详细说明
+  - [事件订阅详述](/event-subscription/event-subscription): 系统将消息或事件推送至你的服务器的方式与数据结构
+- 看板管理: 机器人用户看板与全局看板的管理
+  - [设置用户看板](/board-management/set-user-board): 为用户或群设置机器人看板内容
+  - [设置全局看板](/board-management/set-global-board): 设置对所有用户生效的机器人全局看板
+  - [取消用户看板](/board-management/dismiss-user-board): 取消指定用户或群上的机器人看板
+  - [取消全部看板](/board-management/dismiss-all-boards): 取消所有机器人设置的全局看板
+- 机器人信息: 查询当前机器人及其所在群
+  - [获取机器人信息](/bot-management/bot-info): 查询当前 token 对应的机器人基本信息、停用与封禁状态
+  - [获取机器人所在群列表](/bot-management/bot-groups): 分页获取当前机器人已加入且未解散的群
+- 群组管理: 机器人对群组的成员、标签与消息类型管理
+  - [获取群信息](/group-management/group-info): 查询机器人所在群的资料、封禁状态和机器人管理权限
+  - [获取群成员列表](/group-management/group-members): 经群主或管理员授权后，分页读取机器人所在群的成员基本信息
+  - 群标签管理: 群组标签的创建、维护与用户关联
+    - [创建标签](/group-management/group-tags/create-tag): 在群组中创建一个新的标签
+    - [获取群标签列表](/group-management/group-tags/list-group-tags): 获取指定群组中已创建的标签列表
+    - [修改标签](/group-management/group-tags/edit-tag): 修改群组中已创建的标签
+    - [删除标签](/group-management/group-tags/delete-tag): 在群组中删除指定标签
+    - [给用户添加标签](/group-management/group-tags/add-user-tag): 在群组中给指定用户添加标签
+    - [给用户移除标签](/group-management/group-tags/remove-user-tag): 在群组中移除指定用户的标签
+  - [用户禁言](/group-management/gag-user): 在群组中对指定用户进行禁言或解除禁言
+  - [移除群成员](/group-management/remove-group-member): 从群组中移除指定成员
+  - [群内消息类型控制](/group-management/group-message-type-control): 控制群组中允许发送的消息类型
+- 官方 SDK: 由官方维护的云湖机器人 SDK
+  - [Python SDK](/official-sdks/python-sdk): 官方维护的 Python 语言 SDK
+  - [Golang SDK](/official-sdks/golang-sdk): 官方维护的 Golang 语言 SDK
+  - [Java SDK](/official-sdks/java-sdk): 官方版本开发中，推荐使用第三方 Java SDK
+- 非官方 SDK: 由社区用户贡献的云湖机器人 SDK
+  - [Python SDK](/unofficial-sdks/python-sdk): 社区贡献的 Python 版本 SDK 汇总
+  - [Java SDK](/unofficial-sdks/java-sdk): 云湖用户 Daen 编写的 Java 版本 SDK
+  - [Node SDK](/unofficial-sdks/node-sdk): 云湖用户 JV 编写的 Node 版本 SDK
+  - [PHP SDK](/unofficial-sdks/php-sdk): 云湖用户 Toserk 编写的 PHP 版本 SDK
+  - [Ruby SDK](/unofficial-sdks/ruby-sdk): 云湖用户 JV 编写的 Ruby 版本 SDK
+  - [Dart SDK](/unofficial-sdks/dart-sdk): 云湖用户 JV 编写的 Dart 版本 SDK
