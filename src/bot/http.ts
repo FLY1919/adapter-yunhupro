@@ -1,4 +1,4 @@
-import { HTTP } from 'koishi';
+import { HTTP, sleep } from 'koishi';
 import { YunhuBot } from './bot';
 
 /**
@@ -59,7 +59,7 @@ export class BotHttp
           // 计算延迟时间：第1次重试延迟1秒，第2次2秒，以此类推
           const delayMs = attempt * 1000;
           this.bot.logInfo(`${requestName} 请求失败 (尝试 ${attempt}/${maxRetries})，${delayMs}ms 后重试...`);
-          await new Promise(resolve => setTimeout(resolve, delayMs));
+          await sleep(delayMs);
         } else
         {
           this.bot.loggerError(`${requestName} 请求失败，已达到最大重试次数 (${maxRetries})`, error);

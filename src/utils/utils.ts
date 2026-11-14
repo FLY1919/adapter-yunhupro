@@ -10,6 +10,18 @@ import { join } from 'node:path';
 
 export * from './types';
 
+interface FfmpegBuilder
+{
+  input(path: string): FfmpegBuilder;
+  outputOption(...args: string[]): FfmpegBuilder;
+  run(format: string, output: string): Promise<unknown>;
+}
+
+interface FfmpegService
+{
+  builder(): FfmpegBuilder;
+}
+
 export const decodeUser = (user: Yunhu.Sender): Universal.User => ({
   id: user.senderId,
   name: user.senderNickname,
@@ -339,7 +351,7 @@ export async function adaptSession(bot: YunhuBot, input: Yunhu.YunhuEvent)
             }
           } catch (error)
           {
-            bot.logger.warn(`Failed to get quote message ${message.parentId}:`, error);
+            bot.loggerWarn(`Failed to get quote message ${message.parentId}:`, error);
             quote = { id: message.parentId };
           }
 
@@ -353,7 +365,7 @@ export async function adaptSession(bot: YunhuBot, input: Yunhu.YunhuEvent)
               quote.elements = [imageElement];
             } catch (error)
             {
-              bot.logger.warn(`Failed to process quoted image content for ${message.parentId}:`, error);
+              bot.loggerWarn(`Failed to process quoted image content for ${message.parentId}:`, error);
             }
           }
 
@@ -374,7 +386,7 @@ export async function adaptSession(bot: YunhuBot, input: Yunhu.YunhuEvent)
 
         } catch (error)
         {
-          bot.logger.warn(`Failed to process quote ${message.parentId}:`, error);
+          bot.loggerWarn(`Failed to process quote ${message.parentId}:`, error);
           session.quote = { id: message.parentId }; // Final fallback.
         }
       }
@@ -504,7 +516,7 @@ export async function compressVideo(bot: YunhuBot, videoBuffer: Buffer, maxSize:
 
     tempOutput = join(tmpdir(), `compress_output_${Date.now()}.mp4`);
 
-    const ffmpeg = (bot.ctx as any).ffmpeg;
+    const ffmpeg = (bot.ctx as Context & { ffmpeg: FfmpegService }).ffmpeg;
     await ffmpeg.builder()
       .input(tempInput)
       .outputOption('-c:v', 'libx264')

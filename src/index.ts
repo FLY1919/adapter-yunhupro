@@ -59,7 +59,7 @@ export function apply(ctx: Context, config: Config)
     }
 
     // 创建机器人实例
-    bot = new YunhuBot(ctx, config);
+    bot = new YunhuBot(ctx, config, logger);
 
     // 根据配置类型选择连接方式
     if (config.type === 'websocket')
@@ -86,7 +86,7 @@ export function apply(ctx: Context, config: Config)
       ctx.server.post(webhookPath, async (koaCtx) =>
       {
         koaCtx.status = 200;
-        const payload: Yunhu.YunhuEvent = (koaCtx.request as any).body;
+        const payload = (koaCtx.request as typeof koaCtx.request & { body: Yunhu.YunhuEvent }).body;
         bot.logInfo('接收到 payload:\n', JSON.stringify(payload, null, 2));
 
         // 确保机器人处于在线状态
@@ -112,7 +112,7 @@ export function apply(ctx: Context, config: Config)
         koaCtx.body = htmlContent;
       });
 
-      ctx.logger.info(`[${bot.selfId}] 机器人已通过Webhook上线，监听路径：http://localhost:${ctx.server.port}${webhookPath}`);
+      logger.info(`[${bot.selfId}] 机器人已通过Webhook上线，监听路径：http://localhost:${ctx.server.port}${webhookPath}`);
     }
   });
 
@@ -132,6 +132,6 @@ export function apply(ctx: Context, config: Config)
       await bot.stop();
     }
 
-    ctx.logger.info('适配器已停止运行。');
+    logger.info('适配器已停止运行。');
   });
 }

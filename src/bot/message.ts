@@ -898,7 +898,7 @@ async function _visit(context: any, element: h)
             userName = user.name;
           } catch (error)
           {
-            context.bot.logger.warn(`获取用户ID ${userId} 的信息失败，将回退到ID`, error);
+            context.bot.loggerWarn(`获取用户ID ${userId} 的信息失败，将回退到ID`, error);
             userName = userId;
           }
         }

@@ -1,18 +1,5 @@
 import { Dict, HTTP } from "koishi";
 
-interface CheckChatInfoRecord
-{
-  id: number;
-  chatId: string;
-  chatType: number;
-  checkWay: string;
-  reason: string;
-  status: number;
-  createTime: number;
-  updateTime: number;
-  delFlag: number;
-}
-
 interface Medal
 {
   id: number;
@@ -44,70 +31,100 @@ export interface UserInfoResponse
   msg: string;
 }
 
-interface Bot
+export interface BotInfo
 {
-  id: number;
   botId: string;
   nickname: string;
-  nicknameId: number;
-  avatarId: number;
   avatarUrl: string;
-  token: string;
-  link: string;
   introduction: string;
-  createBy: string;
-  createTime: number;
-  headcount: number;
-  private: number;
-  checkChatInfoRecord: CheckChatInfoRecord;
+  isStop: number;
+  isBanned: boolean;
+  banEndTime: number;
+  banReason: string;
 }
 
-interface GroupBotRel
+export interface BotInfoResponse
 {
-  id: number;
-  groupId: string;
-  botId: string;
-  delFlag: number;
-  createTime: number;
-  updateTsime: number;
-  bot: Bot;
+  code: number;
+  data: BotInfo;
+  msg: string;
 }
 
-interface Group
+export interface BotGroup
 {
-  id: number;
   groupId: string;
   name: string;
-  introduction: string;
-  createBy: string;
-  createTime: number;
-  avatarId: number;
   avatarUrl: string;
-  headcount: number;
-  readHistory: number;
-  category: string;
-  uri: string;
-  groupBotRel: GroupBotRel;
-  checkChatInfoRecord: CheckChatInfoRecord;
 }
 
-interface Data
+export interface BotGroupsData
 {
-  group: Group;
+  list: BotGroup[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface BotGroupsResponse
+{
+  code: number;
+  data: BotGroupsData;
+  msg: string;
+}
+
+export interface GroupPermissions
+{
+  allowEditGroupInfo: number;
+  allowGagMember: number;
+  allowRemoveMember: number;
+  allowGroupTagManage: number;
+  allowGetGroupMembers: number;
+}
+
+export interface GroupInfoData
+{
+  groupId: string;
+  name: string;
+  avatarUrl: string;
+  introduction: string;
+  headcount: number;
+  msgTypeLimit: string;
+  isBanned: boolean;
+  banEndTime: number;
+  banReason: string;
+  permissions: GroupPermissions;
 }
 
 export interface GroupInfo
 {
   code: number;
-  data: Data;
+  data: GroupInfoData;
   msg: string;
 }
-export interface BotInfoResponse
+
+export type GroupMemberLevel = 'owner' | 'admin' | 'member';
+
+export interface GroupMemberInfo
+{
+  userId: string;
+  nickname: string;
+  groupNickname: string;
+  avatarUrl: string;
+  userLevel: GroupMemberLevel;
+}
+
+export interface GroupMembersData
+{
+  list: GroupMemberInfo[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface GroupMembersResponse
 {
   code: number;
-  data: {
-    bot: Bot;
-  };
+  data: GroupMembersData;
   msg: string;
 }
 

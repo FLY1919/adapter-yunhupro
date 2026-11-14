@@ -1,10 +1,8 @@
-import { Context, Logger, Universal } from 'koishi';
+import { Context, Universal } from 'koishi';
 import { WebSocket } from 'ws';
 import { YunhuBot } from './bot';
 import * as Yunhu from '../utils/types';
 import { adaptSession } from '../utils/utils';
-
-const logger = new Logger('adapter-yunhupro');
 
 /**
  * WebSocket客户端类

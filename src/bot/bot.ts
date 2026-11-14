@@ -1,15 +1,19 @@
 import { Bot, Context, Fragment, Logger, Universal } from 'koishi';
 import { BidiList, Direction, Order, SendOptions } from '@satorijs/protocol';
 import { Buffer } from 'node:buffer';
-import { Config, DEFAULT_EXTERNAL_MEDIA_PROXY_BASE_URL } from '../config';
+import {
+  Config,
+  DEFAULT_API_ENDPOINT,
+  DEFAULT_EXTERNAL_MEDIA_PROXY_BASE_URL,
+  DEFAULT_WEB_API_ENDPOINT,
+} from '../config';
 import { YunhuMessageEncoder } from './message';
 import { fragmentToPayload } from './message';
 import { Internal } from './internal';
 import { BotHttp } from './http';
 import { getMediaProxyUrl } from '../utils/media-proxy';
 import { disposeForwardAuthorCache } from './forward-author';
-
-const logger = new Logger('adapter-yunhupro');
+import type { GroupMemberInfo } from '../utils/types';
 
 export class YunhuBot extends Bot<Context, Config>
 {
@@ -20,27 +24,32 @@ export class YunhuBot extends Bot<Context, Config>
   private Encoder: YunhuMessageEncoder;
   private isDisposing = false;
 
-  constructor(public ctx: Context, config: Config)
+  constructor(public ctx: Context, config: Config, logger?: Logger)
   {
     super(ctx, config, 'yunhu');
+    if (logger)
+    {
+      this.logger = logger;
+    }
     this.platform = 'yunhu';
     this.selfId = ''; // 初始为空，稍后通过API获取
 
     // 创建Bot HTTP实例
-    this.http = new BotHttp(this, this.config.endpoint, this.config.endpointweb);
+    const endpoint = this.config.endpoint || DEFAULT_API_ENDPOINT;
+    this.http = new BotHttp(this, endpoint, DEFAULT_WEB_API_ENDPOINT);
 
     // 初始化内部接口
-    this.internal = new Internal(config.token, this.config.endpoint, this);
+    this.internal = new Internal(config.token, endpoint, this);
     this.Encoder = new YunhuMessageEncoder(this, config.token);
   }
 
-  // 兼容传入用户ID和机器人ID，返回对象带有 isBot 字段
-  async getUser(userId: string)
+  // 查询普通用户；当前机器人自身使用官方机器人信息接口
+  async getUser(userId: string): Promise<Universal.User>
   {
     return this.internal.getUser(userId);
   }
 
-  async getGuildMember(guildId: string, userId: string)
+  async getGuildMember(guildId: string, userId: string): Promise<Universal.GuildMember>
   {
     return this.internal.getGuildMember(guildId, userId);
   }
@@ -51,19 +60,30 @@ export class YunhuBot extends Bot<Context, Config>
     return { data: [] };
   }
 
-  // 平台未提供群组列表接口，返回空列表避免调用报错
+  // 标准群组列表接口保持空实现，机器人所在群通过 internal.getBotGroups() 获取
   async getGuildList(next?: string): Promise<Universal.List<Universal.Guild>>
   {
     return { data: [] };
   }
 
-  // 平台未提供群成员列表接口，返回空列表避免调用报错
+  // 使用官方群成员接口实现 Koishi 标准分页
   async getGuildMemberList(guildId: string, next?: string): Promise<Universal.List<Universal.GuildMember>>
   {
-    return { data: [] };
+    const page = this.parsePageToken(next);
+    const response = await this.internal.getGuildMembers(guildId, page, 100);
+    if (response.code !== 1)
+    {
+      throw new Error(`获取群成员列表失败: ${response.msg}`);
+    }
+
+    const { list, total, page: currentPage, size } = response.data;
+    return {
+      data: list.map(member => this.toUniversalGuildMember(member)),
+      next: currentPage * size < total ? String(currentPage + 1) : undefined,
+    };
   }
 
-  async getGuild(guildId: string)
+  async getGuild(guildId: string): Promise<Universal.Guild>
   {
     return this.internal.getGuild(guildId);
   }
@@ -271,22 +291,71 @@ export class YunhuBot extends Bot<Context, Config>
     await this.internal.deleteGuildRole(guildId, roleId);
   }
 
-  logInfo(...args: any[])
+  logInfo(...args: Parameters<Logger['info']>)
   {
     if (this.config.loggerinfo)
     {
-      (logger.info as (...args: any[]) => void)(...args);
+      this.logger.info(...args);
     }
   }
 
-  loggerInfo(...args: any[])
+  loggerInfo(...args: Parameters<Logger['info']>)
   {
-    (logger.info as (...args: any[]) => void)(...args);
+    this.logger.info(...args);
   }
 
-  loggerError(...args: any[])
+  loggerError(...args: Parameters<Logger['error']>)
   {
-    (logger.error as (...args: any[]) => void)(...args);
+    this.logger.error(...args);
+  }
+
+  loggerWarn(...args: Parameters<Logger['warn']>)
+  {
+    this.logger.warn(...args);
+  }
+
+  // 将云湖成员信息转换为 Koishi 标准成员对象
+  private toUniversalGuildMember(member: GroupMemberInfo): Universal.GuildMember
+  {
+    const displayName = member.groupNickname || member.nickname;
+    const avatar = getMediaProxyUrl(member.avatarUrl, 'image', this);
+    const roleLabels = {
+      owner: '群主',
+      admin: '管理员',
+      member: '成员',
+    } as const;
+
+    return {
+      user: {
+        id: member.userId,
+        name: displayName,
+        avatar,
+        isBot: false,
+      },
+      name: displayName,
+      nick: member.groupNickname || undefined,
+      avatar,
+      roles: [{
+        id: member.userLevel,
+        name: roleLabels[member.userLevel],
+      }],
+    };
+  }
+
+  // 将分页令牌按页码解析，避免把非法值直接传给平台接口
+  private parsePageToken(next?: string): number
+  {
+    if (!next)
+    {
+      return 1;
+    }
+
+    const page = Number(next);
+    if (!Number.isInteger(page) || page < 1)
+    {
+      throw new Error(`无效的群成员分页令牌: ${next}`);
+    }
+    return page;
   }
 
   setDisposing(disposing: boolean)
@@ -299,60 +368,23 @@ export class YunhuBot extends Bot<Context, Config>
   {
     try
     {
-      // 通过发送消息到不存在的群组来获取机器人ID
-      await this.fetchBotId();
-
-      // 获取机器人详细信息
-      const botInfo = await this.internal.getBotInfo(this.selfId);
-      if (botInfo.code === 1)
+      // 官方接口直接返回当前 Token 对应的机器人信息
+      const botInfo = await this.internal.getBotInfo();
+      if (botInfo.code !== 1)
       {
-        this.user.name = botInfo.data.bot.nickname;
-        this.user.avatar = getMediaProxyUrl(botInfo.data.bot.avatarUrl, 'image', this);
-        this.selfId = botInfo.data.bot.botId;
+        throw new Error(`获取机器人信息失败: ${botInfo.msg}`);
       }
+
+      this.selfId = botInfo.data.botId;
+      this.user.name = botInfo.data.nickname;
+      this.user.avatar = getMediaProxyUrl(botInfo.data.avatarUrl, 'image', this);
+
       await super.start();
       this.online();
     } catch (error)
     {
       this.loggerError('Failed to get bot info:', error);
       this.offline();
-    }
-  }
-
-  /**
-   * 通过发送消息到不存在的群组来获取机器人ID
-   */
-  private async fetchBotId()
-  {
-    try
-    {
-      // 向不存在的群组发送消息
-      const response = await this.http.post(`/bot/send?token=${this.config.token}`, {
-        recvId: '不存在的群组ID',
-        recvType: 'group',
-        contentType: 'text',
-        content: {
-          text: '获取机器人ID'
-        }
-      });
-
-      // 解析错误消息中的机器人ID
-      if (response.code === -1 && response.msg)
-      {
-        // 匹配格式: "群(ID:xxx)中未添加当前机器人(ID: 37090343)。"
-        const match = response.msg.match(/当前机器人\(ID:\s*(\d+)\)/);
-        if (match && match[1])
-        {
-          this.selfId = match[1];
-          return;
-        }
-      }
-
-      throw new Error('无法从响应中解析机器人ID');
-    } catch (error)
-    {
-      this.loggerError('获取机器人ID失败:', error);
-      throw error;
     }
   }
 

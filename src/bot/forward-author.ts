@@ -22,7 +22,7 @@ function getCache(bot: YunhuBot): Map<string, Promise<ForwardAuthorInfo | null>>
   return cache;
 }
 
-// 通过 getUser 判断该 ID 是用户还是机器人，并取回名称；失败时返回 null
+// 当前机器人通过官方接口识别，其他 ID 按普通用户查询；失败时返回 null
 async function fetchForwardAuthor(bot: YunhuBot, id: string): Promise<ForwardAuthorInfo | null>
 {
   try

@@ -1,6 +1,9 @@
 import { Schema } from 'koishi';
 
 export const DEFAULT_EXTERNAL_MEDIA_PROXY_BASE_URL = 'https://yunhu.zhyxulei.top/';
+// 官方开放接口与用户查询网页接口的固定地址
+export const DEFAULT_API_ENDPOINT = 'https://chat-go.jwzhd.com/open-apis/v1';
+export const DEFAULT_WEB_API_ENDPOINT = 'https://chat-web-go.jwzhd.com/v1';
 
 export interface Config
 {
@@ -9,7 +12,6 @@ export interface Config
   serverPath?: string;
   path?: string;
   endpoint?: string;
-  endpointweb?: string;
   resourceEndpoint?: string;
   resourceFileEndpoint?: string;
   resourceAudioEndpoint?: string;
@@ -130,12 +132,8 @@ export const Config: Schema<Config> =
 
     Schema.object({
       endpoint: Schema.string()
-        .default('https://chat-go.jwzhd.com/open-apis/v1')
-        .description('接口 API 请求地址')
-        .role('link'),
-      endpointweb: Schema.string()
-        .default('https://chat-web-go.jwzhd.com/v1')
-        .description('网页 API 请求地址')
+        .default(DEFAULT_API_ENDPOINT)
+        .description('官方 Open API 请求地址')
         .role('link'),
       resourceEndpoint: Schema.string()
         .default('https://chat-img.jwznb.com/')

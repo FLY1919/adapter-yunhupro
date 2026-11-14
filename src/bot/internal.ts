@@ -1,4 +1,4 @@
-import { Dict, Universal } from 'koishi';
+import { Dict, Universal, sleep } from 'koishi';
 
 import { Readable } from 'node:stream';
 
@@ -57,7 +57,6 @@ export class Internal
     {
       const totalDuration = (this.bot.config.streamDuration || 3) * 1000;
       const textLength = textContent.length;
-      const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
       if (textLength === 0)
       {
@@ -82,7 +81,7 @@ export class Internal
         headers: {
           'Content-Type': contentType === 'markdown' ? 'text/markdown' : 'text/plain',
         },
-        body: body as any,
+        body: Readable.toWeb(body) as BodyInit,
         // @ts-ignore
         duplex: 'half',
       });
@@ -186,19 +185,26 @@ export class Internal
 
   async _getGuild(guildId: string): Promise<Types.GroupInfo>
   {
-    const payload = { "groupId": guildId };
-    return this.bot.http.postWeb(`/group/group-info`, payload);
+    return this.bot.http.get('/group/info', {
+      params: { token: this.token, groupId: guildId },
+    });
   }
 
   async getGuild(guildId: string): Promise<Universal.Guild>
   {
     try
     {
-      const _payload = await this._getGuild(guildId);
+      const payload = await this._getGuild(guildId);
+      if (payload.code !== 1)
+      {
+        throw new Error(`获取群组信息失败: ${payload.msg}`);
+      }
+
+      const group = payload.data;
       return {
-        id: _payload.data.group.groupId,
-        name: _payload.data.group.name,
-        avatar: getMediaProxyUrl(_payload.data.group.avatarUrl, 'image', this.bot)
+        id: group.groupId,
+        name: group.name,
+        avatar: getMediaProxyUrl(group.avatarUrl, 'image', this.bot)
       };
     } catch (error)
     {
@@ -209,53 +215,52 @@ export class Internal
 
   async _getUser(userId: string): Promise<Types.UserInfoResponse>
   {
-    return this.bot.http.getWeb(`/user/homepage?userId=${userId}`);
+    return this.bot.http.getWeb('/user/homepage', { params: { userId } });
   }
 
-  // 兼容传入用户ID和机器人ID：先按用户查询，查不到再按机器人查询，
-  // 返回对象额外带有 isBot 字段用于区分身份
+  // 当前机器人直接使用官方接口，普通用户继续使用网页用户查询接口
   async getUser(userId: string): Promise<Universal.User>
   {
-    if (!userId) return;
+    if (!userId)
+    {
+      throw new Error('用户 ID 不能为空');
+    }
 
-    // 先尝试按用户查询
+    if (userId === this.bot.selfId)
+    {
+      const botPayload = await this.getBotInfo();
+      if (botPayload.code !== 1)
+      {
+        throw new Error(`获取机器人信息失败: ${botPayload.msg}`);
+      }
+
+      return {
+        id: botPayload.data.botId,
+        name: botPayload.data.nickname,
+        avatar: getMediaProxyUrl(botPayload.data.avatarUrl, 'image', this.bot),
+        isBot: true
+      };
+    }
+
     try
     {
       const userPayload = await this._getUser(userId);
-      if (userPayload.data?.user?.userId)
+      if (userPayload.code !== 1 || !userPayload.data?.user?.userId)
       {
-        return {
-          id: userPayload.data.user.userId,
-          name: userPayload.data.user.nickname,
-          avatar: getMediaProxyUrl(userPayload.data.user.avatarUrl, 'image', this.bot),
-          isBot: false, // 这是一个普通用户
-        };
+        throw new Error(`获取用户信息失败: ${userPayload.msg}`);
       }
-    } catch (userError)
-    {
-      // 用户接口不可用时退回机器人查询，不直接抛出
-      this.bot.logInfo(`按用户查询失败 (ID: ${userId})，尝试按机器人查询:`, userError);
-    }
 
-    // 再尝试按机器人查询
-    try
+      return {
+        id: userPayload.data.user.userId,
+        name: userPayload.data.user.nickname,
+        avatar: getMediaProxyUrl(userPayload.data.user.avatarUrl, 'image', this.bot),
+        isBot: false
+      };
+    } catch (error)
     {
-      const botPayload = await this.getBotInfo(userId);
-      if (botPayload.data?.bot?.botId)
-      {
-        return {
-          id: botPayload.data.bot.botId,
-          name: botPayload.data.bot.nickname,
-          avatar: getMediaProxyUrl(botPayload.data.bot.avatarUrl, 'image', this.bot),
-          isBot: true, // 这是一个机器人
-        };
-      }
-    } catch (botError)
-    {
-      this.bot.logInfo(`按机器人查询失败 (ID: ${userId})，这可能是个无效ID`, botError);
+      this.bot.loggerError(`获取用户信息失败 (ID: ${userId}):`, error);
+      throw error;
     }
-
-    throw new Error(`无法获取ID为 ${userId} 的用户或机器人信息`);
   }
 
   async getGuildMember(guildId: string, userId: string): Promise<Universal.GuildMember>
@@ -273,9 +278,42 @@ export class Internal
     }
   }
 
-  async getBotInfo(botId: string): Promise<Types.BotInfoResponse>
+  // 获取当前 Token 对应的机器人信息
+  async getBotInfo(): Promise<Types.BotInfoResponse>
   {
-    return this.bot.http.postWeb(`/bot/bot-info`, { botId });
+    return this.bot.http.get('/bot/info', {
+      params: { token: this.token },
+    });
+  }
+
+  // 平台特殊能力：获取当前机器人所在的群列表
+  async getBotGroups(page = 1, size = 20): Promise<Universal.List<Universal.Guild>>
+  {
+    const response = await this.bot.http.get<Types.BotGroupsResponse>('/bot/groups', {
+      params: { token: this.token, page, size },
+    });
+    if (response.code !== 1)
+    {
+      throw new Error(`获取机器人所在群列表失败: ${response.msg}`);
+    }
+
+    const { list, total, page: currentPage, size: currentSize } = response.data;
+    return {
+      data: list.map(group => ({
+        id: group.groupId,
+        name: group.name,
+        avatar: getMediaProxyUrl(group.avatarUrl, 'image', this.bot),
+      })),
+      next: currentPage * currentSize < total ? String(currentPage + 1) : undefined,
+    };
+  }
+
+  // 获取群成员原始响应，分页令牌由 Bot 层转换为页码
+  async getGuildMembers(guildId: string, page = 1, size = 100): Promise<Types.GroupMembersResponse>
+  {
+    return this.bot.http.get('/group/members', {
+      params: { token: this.token, groupId: guildId, page, size },
+    });
   }
 
   async getMessageList(channelId: string, messageId: string, options: { before?: number; after?: number; } = {}): Promise<Types.ApiResponse>
