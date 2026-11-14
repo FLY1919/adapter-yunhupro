@@ -97,6 +97,20 @@
             ]
           },
           {
+            "text": "机器人管理",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "获取机器人信息",
+                "link": "/markdown/dev/yunhu-official/100/1"
+              },
+              {
+                "text": "获取机器人所在群列表",
+                "link": "/markdown/dev/yunhu-official/100/2"
+              }
+            ]
+          },
+          {
             "text": "消息管理",
             "collapsed": true,
             "items": [
@@ -184,6 +198,14 @@
             "text": "群组管理",
             "collapsed": true,
             "items": [
+              {
+                "text": "获取群信息",
+                "link": "/markdown/dev/yunhu-official/456/10"
+              },
+              {
+                "text": "获取群成员列表",
+                "link": "/markdown/dev/yunhu-official/456/11"
+              },
               {
                 "text": "群成员禁言",
                 "link": "/markdown/dev/yunhu-official/456/1"
