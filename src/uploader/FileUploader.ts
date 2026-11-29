@@ -54,11 +54,11 @@ export class FileUploader extends BaseUploader
     // 创建表单并上传
     const form = new FormData();
     const blob = new Blob([data], { type: type || 'application/octet-stream' });
-    const sourceExtension = extname(filename || '').slice(1);
+    const requestedFilename = fileName?.trim();
+    const sourceExtension = extname(filename || requestedFilename || '').slice(1);
     const extension = getExtensionByMime(type || '')
       || (sourceExtension && lookup(sourceExtension) ? sourceExtension : '')
       || 'dat';
-    const requestedFilename = fileName?.trim();
     const baseFilename = requestedFilename || filename?.trim() || 'file';
     const finalFilename = hasKnownExtension(baseFilename)
       ? baseFilename

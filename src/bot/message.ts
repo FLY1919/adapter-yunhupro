@@ -819,7 +819,7 @@ async function _visit(context: any, element: h)
         context.sendType = 'video';
         try
         {
-          const uploadVideo = await context.bot.internal.uploadVideoKey(element.attrs.src);
+          const uploadVideo = await context.bot.internal.uploadVideoKey(getFileSource(element.attrs));
           const videokey = uploadVideo.key;
 
           if (context.payload?.content)

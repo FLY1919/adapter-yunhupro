@@ -1,4 +1,5 @@
-import { HTTP, sleep } from 'koishi';
+import { Binary, HTTP, sleep } from 'koishi';
+import { fromBuffer } from 'file-type';
 import { YunhuBot } from './bot';
 
 /**
@@ -121,6 +122,25 @@ export class BotHttp
    */
   async file(url: string, config?: HTTP.RequestConfig): Promise<{ data: ArrayBuffer; filename: string; type: string; }>
   {
+    if (/^base64:\/\//i.test(url))
+    {
+      const encoded = url.slice('base64://'.length).replace(/\s/g, '');
+      if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(encoded) || encoded.length % 4 === 1
+        || (encoded.endsWith('=') && encoded.length % 4 !== 0))
+      {
+        throw new Error('无效的 Base64 媒体数据');
+      }
+
+      const buffer = Buffer.from(encoded, 'base64');
+      // 普通附件可能没有可识别的文件头，保留原始字节交给上传器处理。
+      const format = await fromBuffer(buffer).catch(() => undefined);
+      return {
+        data: Binary.fromSource(buffer),
+        filename: format ? `file.${format.ext}` : '',
+        type: format?.mime || '',
+      };
+    }
+
     // 为文件下载添加特殊的请求头
     const fileConfig: HTTP.RequestConfig = {
       ...config,

@@ -27,14 +27,10 @@ function formatA2uiMessage(message: Record<string, unknown>): string
 
 function isPublicHttpMediaUrl(src: string): boolean
 {
+  if (!/^https?:\/\//i.test(src)) return false;
   try
   {
     const url = new URL(src);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:')
-    {
-      return false;
-    }
-
     const host = url.hostname.toLowerCase();
     if (!host || host === 'localhost' || host === '::1')
     {
@@ -66,11 +62,7 @@ export async function resolveAudioA2uiUrl(bot: YunhuBot, src: string): Promise<s
     return src;
   }
 
-  const file = await bot.http.file(src, { timeout: bot.config.uploadTimeout * 1000 });
-  const type = file.type || 'application/octet-stream';
-  const base64 = Buffer.from(file.data).toString('base64');
-  const dataUrl = `data:${type};base64,${base64}`;
-  const uploaded = await bot.internal.uploadFileKey(dataUrl, file.filename);
+  const uploaded = await bot.internal.uploadFileKey(src);
   return bot.buildExternalMediaUrl(uploaded.url);
 }
 
